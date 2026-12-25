@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -44,13 +44,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Xao
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: Xao
           persist-credentials: false
 
       - name: Checkout pinned PHC revision
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ndx-au/PHC
           ref: ${{ github.event.inputs.phc_ref || env.DEFAULT_PHC_REF }}
