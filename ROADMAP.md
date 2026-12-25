@@ -134,7 +134,7 @@ Plan **what** to build and **done when**. Record session history in [.progress/]
   - `./scripts/test.sh` and `./scripts/smoke-serve.sh` pass against default-build `phc` (`xsl3` enabled) with **no** `xslt-sidecar` running and `allow_network = false`, exercising real XSLT 3.0 transformations, parameters, and namespace-aware `DOMXPath` in both `isolate` and `worker` modes.
   - **Known-bad control:** A stylesheet attempting path traversal (`../../etc/passwd`) or `xsl:include`/`document()` outside the PHC document-root sandbox must fail closed with zero host file leakage; passing an invalid XPath or malformed stylesheet must raise a structured Xao exception.
 
-### `P06` — CommonMark XML 1.0 Markdown Aggregation & `v1.0.0` Readiness *(In Progress)*
+### `P06` — CommonMark XML 1.0 Markdown Aggregation & `v1.0.0` Readiness *(Completed)*
 - **Dependencies:** `P05` and `../PHC/` `P12` (`markdown-xml`, enabled in PHC's default build alongside `xsl3`: `phc_markdown_to_xml()` / `phc_markdown_to_dom()`).
 - **Scope:**
   - Implement `Xao\MarkdownToXml` and `DomDoc::ndConsumeMarkdown()` / `ndConsumeMarkdownFile()` backed by PHC's default-on `markdown-xml` extension (`comrak` CommonMark XML 1.0 `http://commonmark.org/xml/1.0`, GFM options, `front_matter_delimiter`, safe `unsafe_html = false` default, and `realpath()` base-dir containment).
