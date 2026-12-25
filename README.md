@@ -1,6 +1,6 @@
 # Xao
 
-**Xao** (pronounced "Zow") is **XML Application Objects** for PHP — a zero-dependency, XML/XSLT 3.0 web application framework for content-centric applications, engineered to run natively on the Rust-based **PHC** application server. The spelling keeps XML in the lead: capital **X**, then lowercase. Homepage: [xao.ndx.au](https://xao.ndx.au) · Source: [ndx-au/Xao](https://github.com/ndx-au/Xao) · Target release: **`v1.0.0`**.
+**Xao** (pronounced "Zow") is **XML Application Objects** for PHP — a zero-dependency, XML/XSLT 3.0 web application framework for content-centric applications, engineered to run natively on the Rust-based **PHC** application server. The spelling keeps XML in the lead: capital **X**, then lowercase. Homepage: [xao.ndx.au](https://xao.ndx.au) · Source: [ndx-au/Xao](https://github.com/ndx-au/Xao) · Current pre-release: **`1.0.0-beta.1`** (targeting **`v1.0.0`**).
 
 ---
 
@@ -70,6 +70,8 @@ Xao is being modernized as a **PHC-native reference application** for the Rust-b
 
 ## Documentation & Development Workflow
 
+- **PHC compatibility:** Targets PHC's 1.0 `phc.toml` schema (`P33`+, register VM `P29`–`P31`, default build with `xsl3` and `markdown-xml`, verified against `ndx-au/PHC@317d641` ahead of PHC's alpha release).
+- [CHANGELOG.md](CHANGELOG.md) — Release history and `1.0.0-beta.1` summary.
 - [docs/README.md](docs/README.md) — How Xao dogfoods itself: 100% Markdown documentation served by **XaoDocs** across five structural & accessibility XSLT 3.0 themes.
 - [XaoDocs Example App & Docs](https://github.com/ndx-au/xao-example-apps/tree/main/XaoDocs) — Flat-file Markdown + XSLT 3.0 CMS (`../xao-example-apps/XaoDocs/content/`).
 - [xao.ndx.au](https://xao.ndx.au) — Project homepage.

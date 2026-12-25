@@ -5,9 +5,18 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      phc_ref:
+        description: "ndx-au/PHC git ref (tag or commit SHA) to test against"
+        required: false
+        default: "317d641e037fbc187375a8668fc0174f77bcbaaa"
 
 permissions:
   contents: read
+
+env:
+  # Pinned verified ndx-au/PHC revision; replace with PHC alpha release tag/artifact once published.
+  DEFAULT_PHC_REF: "317d641e037fbc187375a8668fc0174f77bcbaaa"
 
 jobs:
   php-ci:
@@ -28,6 +37,57 @@ jobs:
 
       - name: Run PHP 8.4 syntax, unit tests, and doc-link checks
         run: bash scripts/ci.sh
+
+  phc-ci:
+    name: PHC runtime parity & live serve smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Xao
+        uses: actions/checkout@v4
+        with:
+          path: Xao
+          persist-credentials: false
+
+      - name: Checkout pinned PHC revision
+        uses: actions/checkout@v4
+        with:
+          repository: ndx-au/PHC
+          ref: ${{ inputs.phc_ref || env.DEFAULT_PHC_REF }}
+          path: PHC
+          persist-credentials: false
+
+      - name: Setup PHP 8.4 (for PHC vs PHP parity checks)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: dom, xml, pdo, pdo_sqlite, curl, mbstring
+          coverage: none
+
+      - name: Cache PHC Cargo build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            PHC/target
+          key: phc-cli-${{ runner.os }}-${{ hashFiles('PHC/Cargo.lock', 'PHC/rust-toolchain.toml') }}
+          restore-keys: |
+            phc-cli-${{ runner.os }}-
+
+      - name: Build PHC CLI (default features: xsl3 + markdown-xml)
+        working-directory: PHC
+        run: cargo build --release -p phc-cli --locked
+
+      - name: Validate phc.toml, run PHC parity tests & live smoke-serve
+        working-directory: Xao
+        env:
+          PHC_BIN: ${{ github.workspace }}/PHC/target/release/phc
+        run: |
+          "$PHC_BIN" --version
+          "$PHC_BIN" check --config phc.toml
+          bash scripts/test.sh
+          bash scripts/smoke-serve.sh
 
   check-runner:
     name: CI runner check
