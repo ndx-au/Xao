@@ -81,29 +81,38 @@ if [[ "$USE_SIDECAR" == "1" ]]; then
     [[ $sidecar_ready -eq 1 ]] || { cat "$TMP_DIR/sidecar.log" >&2; fail "XSLT sidecar failed to start"; }
 fi
 
+echo "==> Validating phc.toml schema (phc check --config)"
+"$PHC" check --config "$ROOT_DIR/phc.toml"
+
 run_mode_suite() {
     local mode="$1"
-    echo "==> Testing phc serve in mode=${mode}"
+    echo "==> Testing phc serve in validation=${mode}"
 
     TMP_TOML="$ROOT_DIR/.phc.smoke.${mode}.$$.toml"
-    # Use workers = 1 in worker mode so consecutive requests deterministically reuse the same worker thread
+    # Use workers = 1 in immutable mode so consecutive requests deterministically reuse the same worker thread
     local worker_count=2
-    if [[ "$mode" == "worker" ]]; then
+    local preload_line='preload = []'
+    if [[ "$mode" == "immutable" ]]; then
         worker_count=1
+        preload_line='preload = ["src/autoload.php"]'
     fi
 
     if [[ "$USE_SIDECAR" == "1" ]]; then
         sed -e "s/127\.0\.0\.1:8080/127.0.0.1:${HTTP_PORT}/" \
-            -e "s/mode = \"isolate\"/mode = \"${mode}\"/" \
+            -e "s/validation = \"checked\"/validation = \"${mode}\"/" \
+            -e "s|^preload = .*|${preload_line}|" \
             -e "s/workers = [0-9]\+/workers = ${worker_count}/" \
             -e "s/allow_network = false/allow_network = true/" \
             "$ROOT_DIR/phc.toml" > "$TMP_TOML"
     else
         sed -e "s/127\.0\.0\.1:8080/127.0.0.1:${HTTP_PORT}/" \
-            -e "s/mode = \"isolate\"/mode = \"${mode}\"/" \
+            -e "s/validation = \"checked\"/validation = \"${mode}\"/" \
+            -e "s|^preload = .*|${preload_line}|" \
             -e "s/workers = [0-9]\+/workers = ${worker_count}/" \
             "$ROOT_DIR/phc.toml" > "$TMP_TOML"
     fi
+
+    "$PHC" check --config "$TMP_TOML" >/dev/null
 
     "$PHC" serve "$TMP_TOML" >"$TMP_DIR/phc-${mode}.log" 2>&1 &
     PHC_PID=$!
@@ -229,7 +238,7 @@ run_mode_suite() {
     TMP_TOML=""
 }
 
-run_mode_suite isolate
-run_mode_suite worker
+run_mode_suite checked
+run_mode_suite immutable
 
-echo "ALL PASS: scripts/smoke-serve.sh (isolate + worker)"
+echo "ALL PASS: scripts/smoke-serve.sh (checked + immutable preload)"

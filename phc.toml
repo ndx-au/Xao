@@ -1,10 +1,16 @@
-[server]
+[http]
 listen = "127.0.0.1:8080"
 document_root = "public"
 front_controller = "index.php"
-mode = "isolate"
+
+[runtime]
+backend = "threads"
 workers = 2
 queue = 16
+
+[code]
+validation = "checked"
+preload = ["src/autoload.php"]
 
 [sandbox]
 allowed_roots = ["public", "src", "stylesheets", "data", "tools/xslt-sidecar/fixtures"]
@@ -12,8 +18,5 @@ allowed_roots = ["public", "src", "stylesheets", "data", "tools/xslt-sidecar/fix
 allow_network = false
 allow_file_databases = true
 
-[worker]
-bootstrap = "src/autoload.php"
-
-[ini]
+[php.ini]
 display_errors = "0"
