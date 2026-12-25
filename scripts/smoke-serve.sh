@@ -165,12 +165,25 @@ run_mode_suite() {
     grep -qi '^content-type:.*application/xml' "$headers" || fail "[${mode}] /catalog.xml missing application/xml Content-Type"
     grep -q '<slug>xao-domdoc</slug>' "$body" || fail "[${mode}] /catalog.xml missing xao-domdoc"
 
-    # 5. Item detail + Session + CSRF POST (missing -> 403, invalid -> 403, valid -> 201)
+    # 5. Item detail (SQLite + Markdown conglomeration) + XML inspection + Session + CSRF POST
     cookies="$TMP_DIR/cookies-${mode}.txt"
     body="$TMP_DIR/detail-${mode}.html"
     code="$(curl -sS -c "$cookies" -o "$body" -w '%{http_code}' "${BASE_URL}/catalog/xao-domdoc")"
     [[ "$code" == "200" ]] || fail "[${mode}] /catalog/xao-domdoc expected 200, got $code"
     assert_no_php_warnings "$body" "${mode} /catalog/xao-domdoc"
+    grep -q 'data-source="markdown"' "$body" || fail "[${mode}] /catalog/xao-domdoc missing aggregated Markdown section"
+    grep -q 'XML Conglomeration with DomDoc' "$body" || fail "[${mode}] /catalog/xao-domdoc missing Markdown heading"
+    grep -q '<table>' "$body" || fail "[${mode}] /catalog/xao-domdoc missing GFM table"
+    grep -q '<pre class="code-block"' "$body" || fail "[${mode}] /catalog/xao-domdoc missing Markdown code block"
+
+    body_xml="$TMP_DIR/detail-${mode}.xml"
+    headers_xml="$TMP_DIR/detail-${mode}.hdr"
+    code="$(curl -sS -D "$headers_xml" -o "$body_xml" -w '%{http_code}' "${BASE_URL}/catalog/xao-domdoc.xml")"
+    [[ "$code" == "200" ]] || fail "[${mode}] /catalog/xao-domdoc.xml expected 200, got $code"
+    assert_no_php_warnings "$body_xml" "${mode} /catalog/xao-domdoc.xml"
+    grep -qi '^content-type:.*application/xml' "$headers_xml" || fail "[${mode}] /catalog/xao-domdoc.xml missing application/xml"
+    grep -q '<slug>xao-domdoc</slug>' "$body_xml" || fail "[${mode}] /catalog/xao-domdoc.xml missing SQLite item"
+    grep -q 'http://commonmark.org/xml/1.0' "$body_xml" || fail "[${mode}] /catalog/xao-domdoc.xml missing CommonMark XML namespace"
 
     local csrf_token
     csrf_token="$(sed -n 's/.*name="csrf_token" value="\([a-f0-9]\{64\}\)".*/\1/p' "$body" | head -n 1)"
@@ -202,6 +215,9 @@ run_mode_suite() {
 
     code="$(curl -sS --path-as-is -o "$TMP_DIR/err-trav.html" -w '%{http_code}' "${BASE_URL}/catalog/..%2Fetc%2Fpasswd")"
     [[ "$code" == "403" ]] || fail "[${mode}] traversal slug expected 403, got $code"
+
+    code="$(curl -sS --path-as-is -o "$TMP_DIR/err-trav-xml.html" -w '%{http_code}' "${BASE_URL}/catalog/..%2Fetc%2Fpasswd.xml")"
+    [[ "$code" == "403" ]] || fail "[${mode}] traversal xml slug expected 403, got $code"
 
     code="$(curl -sS -o "$TMP_DIR/err-badslug.html" -w '%{http_code}' "${BASE_URL}/catalog/BAD_SLUG!")"
     [[ "$code" == "400" ]] || fail "[${mode}] invalid slug expected 400, got $code"

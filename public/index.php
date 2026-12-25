@@ -31,13 +31,18 @@ if (!is_string($dbPath) || $dbPath === '') {
     $dbPath = dirname(__DIR__) . '/data/catalog.sqlite';
 }
 
+$articlesDir = getenv('XAO_ARTICLES_DIR');
+if (!is_string($articlesDir) || $articlesDir === '') {
+    $articlesDir = dirname(__DIR__) . '/articles';
+}
+
 $debugFlag = getenv('XAO_DEBUG') === '1';
 
 SessionManager::start();
 
 $repository = CatalogRepository::open($dbPath);
 $transformer = Transformer::createDefault($stylesheetRoot, $sidecarUrl, $forcedDriverArg);
-$app = new ReferenceApp($repository, $transformer, $debugFlag);
+$app = new ReferenceApp($repository, $transformer, $debugFlag, 'Xao Reference Catalog', $articlesDir);
 
 $response = $app->handle($requestMethod, $requestUri, $_GET, $_POST, $_SESSION);
 SessionManager::close();

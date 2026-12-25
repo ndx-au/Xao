@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xsl:stylesheet version="3.0"
     xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+    xmlns:cm="http://commonmark.org/xml/1.0"
+    exclude-result-prefixes="cm"
     expand-text="yes">
+
+  <xsl:include href="commonmark.xsl"/>
 
   <xsl:output method="html" encoding="UTF-8" indent="yes"/>
 
@@ -30,6 +34,11 @@
             <p>{$item/summary}</p>
             <p>{$item/body}</p>
           </section>
+          <xsl:if test="article/cm:document">
+            <section class="article-body" data-source="markdown">
+              <xsl:apply-templates select="article/cm:document"/>
+            </section>
+          </xsl:if>
           <section class="notes">
             <h2>Notes ({count(notes/note)})</h2>
             <ul class="note-list">

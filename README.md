@@ -48,7 +48,7 @@ Use `onXPath($expression, $handler, $namespaces)` for predicates or to select at
 
 - **`DomDoc` & `DomFactory`** — Strict PHP 8 wrappers around `DOMDocument` and `DOMXPath` for constructing, querying, and composing XML trees (`ndConsumeDoc` / `ndConsumeFile` semantics) with structured, predictable error nodes instead of silent failures.
 - **`DbToXml`** — Converts `PDO` / `PDOStatement` result sets and PHP iterables directly into clean, structured XML fragments ready to be grafted into the application document.
-- **Markdown (CommonMark XML 1.0)** — First-class content aggregation source via PHC's default-on `markdown-xml` extension (`phc_markdown_to_xml()` / `phc_markdown_to_dom()` powered by `comrak`, with `Xao\MarkdownToXml` and `DomDoc::ndConsumeMarkdown()` planned in `P06`).
+- **Markdown (CommonMark XML 1.0)** — First-class content aggregation source via `Xao\MarkdownToXml` and `DomDoc::ndConsumeMarkdown()` / `ndConsumeMarkdownFile()`, backed by PHC's default-on `markdown-xml` extension (`phc_markdown_to_xml()` / `phc_markdown_to_dom()` powered by `comrak`) with safe `unsafe_html = false` defaults, GFM support, `front_matter_delimiter`, and `realpath()` base-directory containment.
 - **`AppDoc`** — A stateless, worker-safe front controller that orchestrates routing, aggregates domain `DomDoc` fragments into the page conglomeration, and delegates final rendering to the configured XSLT 3.0 driver.
 - **`XsltDriverInterface` & `Transformer::createDefault()`** — A minimal, swappable contract (`transform(string $xml, string $stylesheetPath, array $params = []): string`) that automatically selects `PhcNativeXsltDriver` when `extension_loaded('xsl')` is true, decoupling application code from the underlying XSLT 3.0 engine.
 

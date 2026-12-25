@@ -212,6 +212,37 @@ class DomDoc extends XaoRoot
     }
 
     /**
+     * Convert Markdown to CommonMark XML 1.0 and import its root <document> element
+     * (preserving xmlns="http://commonmark.org/xml/1.0") into the target node (default: root).
+     *
+     * @param array<string, mixed> $options
+     */
+    public function ndConsumeMarkdown(
+        string $markdown,
+        ?DOMNode $target = null,
+        array $options = []
+    ): DOMNode {
+        $mdDoc = MarkdownToXml::toDomDoc($markdown, $options);
+        return $this->ndImportNode($mdDoc->getRoot(), true, $target);
+    }
+
+    /**
+     * Safely load a Markdown file (with optional base-directory realpath containment),
+     * convert it to CommonMark XML 1.0, and import its root <document> element.
+     *
+     * @param array<string, mixed> $options
+     */
+    public function ndConsumeMarkdownFile(
+        string $filePath,
+        ?DOMNode $target = null,
+        ?string $baseDir = null,
+        array $options = []
+    ): DOMNode {
+        $mdDoc = MarkdownToXml::fromFileToDomDoc($filePath, $baseDir, $options);
+        return $this->ndImportNode($mdDoc->getRoot(), true, $target);
+    }
+
+    /**
      * Create and append a namespace-aware element using DOMDocument::createElementNS().
      *
      * @param array<string, string|int|float|bool> $attributes

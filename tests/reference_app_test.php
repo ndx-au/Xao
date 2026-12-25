@@ -7,6 +7,7 @@ require_once dirname(__DIR__) . '/src/autoload.php';
 use Xao\App\CatalogRepository;
 use Xao\App\CsrfGuard;
 use Xao\App\ReferenceApp;
+use Xao\MarkdownToXml;
 use Xao\Xslt\ClientSideXslDriver;
 use Xao\Xslt\Transformer;
 use Xao\Xslt\XsltDriverInterface;
@@ -35,7 +36,8 @@ final class StubHtmlDriver implements XsltDriverInterface
 
 $repo = CatalogRepository::open(':memory:');
 $stylesheets = dirname(__DIR__) . '/stylesheets';
-$app = new ReferenceApp($repo, new Transformer(new StubHtmlDriver(), $stylesheets), false);
+$articlesDir = dirname(__DIR__) . '/articles';
+$app = new ReferenceApp($repo, new Transformer(new StubHtmlDriver(), $stylesheets), false, 'Xao Reference Catalog', $articlesDir);
 
 // 1. Health endpoint
 $session = [];
@@ -60,12 +62,27 @@ assertTrue(str_contains($xmlResp->getBody(), '<slug>xao-domdoc</slug>'), 'Expect
 $debugBlocked = $app->handle('GET', '/catalog', ['xao:XML' => '1'], [], $session);
 assertTrue($debugBlocked->getStatus() === 403, 'Expected 403 for ?xao:XML=1 when debug disabled');
 
-// 5. Item detail + CSRF-protected POST
+// 5. Item detail + XML conglomeration + CSRF-protected POST
 $detailSession = [];
 $detail = $app->handle('GET', '/catalog/xao-domdoc', [], [], $detailSession);
 assertTrue($detail->getStatus() === 200, 'Expected 200 for /catalog/xao-domdoc');
 $csrf = CsrfGuard::token($detailSession);
 assertTrue(str_contains($detail->getBody(), 'data-csrf="' . $csrf . '"'), 'Expected CSRF token in detail response');
+
+$detailXml = $app->handle('GET', '/catalog/xao-domdoc.xml', [], [], $detailSession);
+assertTrue($detailXml->getStatus() === 200, 'Expected 200 for /catalog/xao-domdoc.xml');
+assertTrue(str_contains($detailXml->getContentType(), 'application/xml'), 'Expected application/xml for /catalog/xao-domdoc.xml');
+assertTrue(str_contains($detailXml->getBody(), '<slug>xao-domdoc</slug>'), 'Expected SQLite item in /catalog/xao-domdoc.xml');
+if (MarkdownToXml::isAvailable()) {
+    assertTrue(
+        str_contains($detailXml->getBody(), 'http://commonmark.org/xml/1.0'),
+        'Expected aggregated CommonMark XML namespace in /catalog/xao-domdoc.xml'
+    );
+    assertTrue(
+        str_contains($detailXml->getBody(), 'XML Conglomeration with DomDoc'),
+        'Expected Markdown article heading in /catalog/xao-domdoc.xml'
+    );
+}
 
 // Missing CSRF -> 403
 $badPost = $app->handle('POST', '/catalog/xao-domdoc/notes', [], ['author' => 'A', 'note' => 'B'], $detailSession);
