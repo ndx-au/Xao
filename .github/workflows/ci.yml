@@ -9,6 +9,7 @@ on:
       phc_ref:
         description: "ndx-au/PHC git ref (tag or commit SHA) to test against"
         required: false
+        type: string
         default: "317d641e037fbc187375a8668fc0174f77bcbaaa"
 
 permissions:
@@ -52,7 +53,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ndx-au/PHC
-          ref: ${{ inputs.phc_ref || env.DEFAULT_PHC_REF }}
+          ref: ${{ github.event.inputs.phc_ref || env.DEFAULT_PHC_REF }}
           path: PHC
           persist-credentials: false
 
@@ -75,7 +76,7 @@ jobs:
           restore-keys: |
             phc-cli-${{ runner.os }}-
 
-      - name: Build PHC CLI (default features: xsl3 + markdown-xml)
+      - name: "Build PHC CLI (default features: xsl3 + markdown-xml)"
         working-directory: PHC
         run: cargo build --release -p phc-cli --locked
 
