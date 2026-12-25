@@ -6,7 +6,7 @@ namespace Xao;
 
 final class Runtime
 {
-    public const VERSION = '1.0.0-dev';
+    public const VERSION = '1.0.0-beta.1';
     public const NAME = 'Xao';
 
     /**

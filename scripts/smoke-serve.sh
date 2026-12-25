@@ -81,29 +81,38 @@ if [[ "$USE_SIDECAR" == "1" ]]; then
     [[ $sidecar_ready -eq 1 ]] || { cat "$TMP_DIR/sidecar.log" >&2; fail "XSLT sidecar failed to start"; }
 fi
 
+echo "==> Validating phc.toml schema (phc check --config)"
+"$PHC" check --config "$ROOT_DIR/phc.toml"
+
 run_mode_suite() {
     local mode="$1"
-    echo "==> Testing phc serve in mode=${mode}"
+    echo "==> Testing phc serve in validation=${mode}"
 
     TMP_TOML="$ROOT_DIR/.phc.smoke.${mode}.$$.toml"
-    # Use workers = 1 in worker mode so consecutive requests deterministically reuse the same worker thread
+    # Use workers = 1 in immutable mode so consecutive requests deterministically reuse the same worker thread
     local worker_count=2
-    if [[ "$mode" == "worker" ]]; then
+    local preload_line='preload = []'
+    if [[ "$mode" == "immutable" ]]; then
         worker_count=1
+        preload_line='preload = ["src/autoload.php"]'
     fi
 
     if [[ "$USE_SIDECAR" == "1" ]]; then
         sed -e "s/127\.0\.0\.1:8080/127.0.0.1:${HTTP_PORT}/" \
-            -e "s/mode = \"isolate\"/mode = \"${mode}\"/" \
+            -e "s/validation = \"checked\"/validation = \"${mode}\"/" \
+            -e "s|^preload = .*|${preload_line}|" \
             -e "s/workers = [0-9]\+/workers = ${worker_count}/" \
             -e "s/allow_network = false/allow_network = true/" \
             "$ROOT_DIR/phc.toml" > "$TMP_TOML"
     else
         sed -e "s/127\.0\.0\.1:8080/127.0.0.1:${HTTP_PORT}/" \
-            -e "s/mode = \"isolate\"/mode = \"${mode}\"/" \
+            -e "s/validation = \"checked\"/validation = \"${mode}\"/" \
+            -e "s|^preload = .*|${preload_line}|" \
             -e "s/workers = [0-9]\+/workers = ${worker_count}/" \
             "$ROOT_DIR/phc.toml" > "$TMP_TOML"
     fi
+
+    "$PHC" check --config "$TMP_TOML" >/dev/null
 
     "$PHC" serve "$TMP_TOML" >"$TMP_DIR/phc-${mode}.log" 2>&1 &
     PHC_PID=$!
@@ -156,12 +165,25 @@ run_mode_suite() {
     grep -qi '^content-type:.*application/xml' "$headers" || fail "[${mode}] /catalog.xml missing application/xml Content-Type"
     grep -q '<slug>xao-domdoc</slug>' "$body" || fail "[${mode}] /catalog.xml missing xao-domdoc"
 
-    # 5. Item detail + Session + CSRF POST (missing -> 403, invalid -> 403, valid -> 201)
+    # 5. Item detail (SQLite + Markdown conglomeration) + XML inspection + Session + CSRF POST
     cookies="$TMP_DIR/cookies-${mode}.txt"
     body="$TMP_DIR/detail-${mode}.html"
     code="$(curl -sS -c "$cookies" -o "$body" -w '%{http_code}' "${BASE_URL}/catalog/xao-domdoc")"
     [[ "$code" == "200" ]] || fail "[${mode}] /catalog/xao-domdoc expected 200, got $code"
     assert_no_php_warnings "$body" "${mode} /catalog/xao-domdoc"
+    grep -q 'data-source="markdown"' "$body" || fail "[${mode}] /catalog/xao-domdoc missing aggregated Markdown section"
+    grep -q 'XML Conglomeration with DomDoc' "$body" || fail "[${mode}] /catalog/xao-domdoc missing Markdown heading"
+    grep -q '<table>' "$body" || fail "[${mode}] /catalog/xao-domdoc missing GFM table"
+    grep -q '<pre class="code-block"' "$body" || fail "[${mode}] /catalog/xao-domdoc missing Markdown code block"
+
+    body_xml="$TMP_DIR/detail-${mode}.xml"
+    headers_xml="$TMP_DIR/detail-${mode}.hdr"
+    code="$(curl -sS -D "$headers_xml" -o "$body_xml" -w '%{http_code}' "${BASE_URL}/catalog/xao-domdoc.xml")"
+    [[ "$code" == "200" ]] || fail "[${mode}] /catalog/xao-domdoc.xml expected 200, got $code"
+    assert_no_php_warnings "$body_xml" "${mode} /catalog/xao-domdoc.xml"
+    grep -qi '^content-type:.*application/xml' "$headers_xml" || fail "[${mode}] /catalog/xao-domdoc.xml missing application/xml"
+    grep -q '<slug>xao-domdoc</slug>' "$body_xml" || fail "[${mode}] /catalog/xao-domdoc.xml missing SQLite item"
+    grep -q 'http://commonmark.org/xml/1.0' "$body_xml" || fail "[${mode}] /catalog/xao-domdoc.xml missing CommonMark XML namespace"
 
     local csrf_token
     csrf_token="$(sed -n 's/.*name="csrf_token" value="\([a-f0-9]\{64\}\)".*/\1/p' "$body" | head -n 1)"
@@ -193,6 +215,9 @@ run_mode_suite() {
 
     code="$(curl -sS --path-as-is -o "$TMP_DIR/err-trav.html" -w '%{http_code}' "${BASE_URL}/catalog/..%2Fetc%2Fpasswd")"
     [[ "$code" == "403" ]] || fail "[${mode}] traversal slug expected 403, got $code"
+
+    code="$(curl -sS --path-as-is -o "$TMP_DIR/err-trav-xml.html" -w '%{http_code}' "${BASE_URL}/catalog/..%2Fetc%2Fpasswd.xml")"
+    [[ "$code" == "403" ]] || fail "[${mode}] traversal xml slug expected 403, got $code"
 
     code="$(curl -sS -o "$TMP_DIR/err-badslug.html" -w '%{http_code}' "${BASE_URL}/catalog/BAD_SLUG!")"
     [[ "$code" == "400" ]] || fail "[${mode}] invalid slug expected 400, got $code"
@@ -229,7 +254,7 @@ run_mode_suite() {
     TMP_TOML=""
 }
 
-run_mode_suite isolate
-run_mode_suite worker
+run_mode_suite checked
+run_mode_suite immutable
 
-echo "ALL PASS: scripts/smoke-serve.sh (isolate + worker)"
+echo "ALL PASS: scripts/smoke-serve.sh (checked + immutable preload)"

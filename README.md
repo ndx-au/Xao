@@ -1,6 +1,6 @@
 # Xao
 
-**Xao** (pronounced "Zow") is **XML Application Objects** for PHP — a zero-dependency, XML/XSLT 3.0 web application framework for content-centric applications, engineered to run natively on the Rust-based **PHC** application server. The spelling keeps XML in the lead: capital **X**, then lowercase. Homepage: [xao.ndx.au](https://xao.ndx.au) · Source: [ndx-au/Xao](https://github.com/ndx-au/Xao) · Target release: **`v1.0.0`**.
+**Xao** (pronounced "Zow") is **XML Application Objects** for PHP — a zero-dependency, XML/XSLT 3.0 web application framework for content-centric applications, engineered to run natively on the Rust-based **PHC** application server. The spelling keeps XML in the lead: capital **X**, then lowercase. Homepage: [xao.ndx.au](https://xao.ndx.au) · Source: [ndx-au/Xao](https://github.com/ndx-au/Xao) · Current pre-release: **`1.0.0-beta.1`** (targeting **`v1.0.0`**).
 
 ---
 
@@ -48,7 +48,7 @@ Use `onXPath($expression, $handler, $namespaces)` for predicates or to select at
 
 - **`DomDoc` & `DomFactory`** — Strict PHP 8 wrappers around `DOMDocument` and `DOMXPath` for constructing, querying, and composing XML trees (`ndConsumeDoc` / `ndConsumeFile` semantics) with structured, predictable error nodes instead of silent failures.
 - **`DbToXml`** — Converts `PDO` / `PDOStatement` result sets and PHP iterables directly into clean, structured XML fragments ready to be grafted into the application document.
-- **Markdown (CommonMark XML 1.0)** — First-class content aggregation source via PHC's default-on `markdown-xml` extension (`phc_markdown_to_xml()` / `phc_markdown_to_dom()` powered by `comrak`, with `Xao\MarkdownToXml` and `DomDoc::ndConsumeMarkdown()` planned in `P06`).
+- **Markdown (CommonMark XML 1.0)** — First-class content aggregation source via `Xao\MarkdownToXml` and `DomDoc::ndConsumeMarkdown()` / `ndConsumeMarkdownFile()`, backed by PHC's default-on `markdown-xml` extension (`phc_markdown_to_xml()` / `phc_markdown_to_dom()` powered by `comrak`) with safe `unsafe_html = false` defaults, GFM support, `front_matter_delimiter`, and `realpath()` base-directory containment.
 - **`AppDoc`** — A stateless, worker-safe front controller that orchestrates routing, aggregates domain `DomDoc` fragments into the page conglomeration, and delegates final rendering to the configured XSLT 3.0 driver.
 - **`XsltDriverInterface` & `Transformer::createDefault()`** — A minimal, swappable contract (`transform(string $xml, string $stylesheetPath, array $params = []): string`) that automatically selects `PhcNativeXsltDriver` when `extension_loaded('xsl')` is true, decoupling application code from the underlying XSLT 3.0 engine.
 
@@ -59,7 +59,7 @@ Use `onXPath($expression, $handler, $namespaces)` for predicates or to select at
 Xao is being modernized as a **PHC-native reference application** for the Rust-based [PHC](../PHC/) server runtime:
 
 - **Zero Composer runtime dependencies.** Core framework code (`src/`) uses only PHP 8 standard library primitives implemented natively by PHC (`DOMDocument`, `DOMXPath`, `PDO`, `curl_exec`, sessions) alongside PHC's default-on `xsl3` (`XSLTProcessor` via `xee-xslt`/`xot`), `markdown-xml` (CommonMark XML 1.0 via `comrak`), and upgraded `xee-xpath`/`xot` XML DOM, with a lightweight PSR-4 autoloader (`src/autoload.php`).
-- **First-class `phc serve` support.** Designed and verified to run cleanly under both **`isolate`** and **`worker`** modes (`[worker] bootstrap = "src/autoload.php"`) with zero leaked request state and full `phc check` / PHP 8.4 parity.
+- **First-class `phc serve` support.** Configured for PHC's 1.0 `phc.toml` schema (`phc check --config phc.toml`, `[runtime]`, and `[code] preload = ["src/autoload.php"]` across both `checked` and `immutable` code-validation modes) with zero leaked request state and full `phc check` / PHP 8.4 parity.
 - **Pluggable XSLT 3.0 without unsafe C `libxslt`.**
   - **Primary (in-process, zero sidecar):** `PhcNativeXsltDriver` wraps PHC's built-in `XSLTProcessor` (`xsl3`, enabled by default via pure-Rust `xee-xslt`/`xot`, `#![forbid(unsafe_code)]`) and is selected automatically by `Transformer::createDefault()` when `extension_loaded('xsl')` is true.
   - **Distributed / HTTP strategy:** `SaxonHttpDriver` talks over `curl_exec()` to a remote or local HTTP XSLT 3.0 service (`tools/xslt-sidecar/`, backed by SaxonC-HE with compiled stylesheet caching, XXE/DTD disabled, and stylesheet-root containment) for distributed or topological XSLT deployments (`allow_network = true`).
@@ -70,6 +70,8 @@ Xao is being modernized as a **PHC-native reference application** for the Rust-b
 
 ## Documentation & Development Workflow
 
+- **PHC compatibility:** Targets PHC's 1.0 `phc.toml` schema (`P33`+, register VM `P29`–`P31`, default build with `xsl3` and `markdown-xml`, verified against `ndx-au/PHC@317d641` ahead of PHC's alpha release).
+- [CHANGELOG.md](CHANGELOG.md) — Release history and `1.0.0-beta.1` summary.
 - [docs/README.md](docs/README.md) — How Xao dogfoods itself: 100% Markdown documentation served by **XaoDocs** across five structural & accessibility XSLT 3.0 themes.
 - [XaoDocs Example App & Docs](https://github.com/ndx-au/xao-example-apps/tree/main/XaoDocs) — Flat-file Markdown + XSLT 3.0 CMS (`../xao-example-apps/XaoDocs/content/`).
 - [xao.ndx.au](https://xao.ndx.au) — Project homepage.

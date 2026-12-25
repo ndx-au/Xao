@@ -9,6 +9,7 @@ use Xao\Exceptions\InvalidSlugException;
 use Xao\Exceptions\TransformException;
 use Xao\Exceptions\XaoException;
 use Xao\Http\Response;
+use Xao\MarkdownToXml;
 use Xao\Runtime;
 use Xao\Xslt\ClientSideXslDriver;
 use Xao\Xslt\Transformer;
@@ -25,17 +26,20 @@ final class ReferenceApp
     private Transformer $transformer;
     private bool $debug;
     private string $siteTitle;
+    private ?string $articlesDir;
 
     public function __construct(
         CatalogRepository $repository,
         Transformer $transformer,
         bool $debug = false,
-        string $siteTitle = 'Xao Reference Catalog'
+        string $siteTitle = 'Xao Reference Catalog',
+        ?string $articlesDir = null
     ) {
         $this->repository = $repository;
         $this->transformer = $transformer;
         $this->debug = $debug;
         $this->siteTitle = $siteTitle;
+        $this->articlesDir = $articlesDir;
     }
 
     /**
@@ -105,6 +109,11 @@ final class ReferenceApp
                 return $this->handleAddNote($slug, $post, $session);
             }
 
+            if ($upperMethod === 'GET' && str_ends_with($rest, '.xml')) {
+                $slug = substr($rest, 0, -strlen('.xml'));
+                return $this->handleCatalogDetailXml($slug);
+            }
+
             if ($upperMethod === 'GET') {
                 return $this->handleCatalogDetail($rest, $session, $wantsXmlDebug, $wantsTextDebug);
             }
@@ -156,6 +165,21 @@ final class ReferenceApp
         return new Response(200, 'application/xml; charset=utf-8', $doc->toXml(true));
     }
 
+    private function handleCatalogDetailXml(string $slug): Response
+    {
+        try {
+            $doc = $this->buildCatalogDetailDoc($slug);
+        } catch (InvalidSlugException $e) {
+            return $this->renderError($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
+        }
+
+        if ($doc === null) {
+            return $this->renderError(404, 'ITEM_NOT_FOUND', 'Catalog item not found.');
+        }
+
+        return new Response(200, 'application/xml; charset=utf-8', $doc->toXml(true));
+    }
+
     /**
      * @param array<string, mixed> $session
      */
@@ -168,7 +192,7 @@ final class ReferenceApp
         int $status = 200
     ): Response {
         try {
-            $doc = $this->repository->getItemBySlug($slug);
+            $doc = $this->buildCatalogDetailDoc($slug);
         } catch (InvalidSlugException $e) {
             return $this->renderError($e->getHttpStatus(), $e->getErrorCode(), $e->getMessage());
         }
@@ -191,6 +215,38 @@ final class ReferenceApp
             $wantsTextDebug,
             $status
         );
+    }
+
+    /**
+     * Build the conglomerated catalog detail DomDoc combining SQLite catalog/notes
+     * with an optional companion CommonMark Markdown article.
+     */
+    private function buildCatalogDetailDoc(string $slug): ?DomDoc
+    {
+        $validSlug = SlugValidator::validate($slug);
+        $doc = $this->repository->getItemBySlug($validSlug);
+        if ($doc === null) {
+            return null;
+        }
+
+        if ($this->articlesDir !== null && MarkdownToXml::isAvailable()) {
+            $articlePath = rtrim($this->articlesDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $validSlug . '.md';
+            if (is_file($articlePath)) {
+                $articleEl = $doc->ndAppendToRoot('article', null, ['slug' => $validSlug]);
+                $doc->ndConsumeMarkdownFile(
+                    $articlePath,
+                    $articleEl,
+                    $this->articlesDir,
+                    [
+                        'gfm' => true,
+                        'unsafe_html' => false,
+                        'front_matter_delimiter' => '---',
+                    ]
+                );
+            }
+        }
+
+        return $doc;
     }
 
     /**

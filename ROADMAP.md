@@ -134,14 +134,19 @@ Plan **what** to build and **done when**. Record session history in [.progress/]
   - `./scripts/test.sh` and `./scripts/smoke-serve.sh` pass against default-build `phc` (`xsl3` enabled) with **no** `xslt-sidecar` running and `allow_network = false`, exercising real XSLT 3.0 transformations, parameters, and namespace-aware `DOMXPath` in both `isolate` and `worker` modes.
   - **Known-bad control:** A stylesheet attempting path traversal (`../../etc/passwd`) or `xsl:include`/`document()` outside the PHC document-root sandbox must fail closed with zero host file leakage; passing an invalid XPath or malformed stylesheet must raise a structured Xao exception.
 
-### `P06` — CommonMark XML 1.0 Markdown Aggregation & `v1.0.0` Readiness *(Planned)*
+### `P06` — CommonMark XML 1.0 Markdown Aggregation & `v1.0.0` Readiness *(Completed)*
 - **Dependencies:** `P05` and `../PHC/` `P12` (`markdown-xml`, enabled in PHC's default build alongside `xsl3`: `phc_markdown_to_xml()` / `phc_markdown_to_dom()`).
 - **Scope:**
   - Implement `Xao\MarkdownToXml` and `DomDoc::ndConsumeMarkdown()` / `ndConsumeMarkdownFile()` backed by PHC's default-on `markdown-xml` extension (`comrak` CommonMark XML 1.0 `http://commonmark.org/xml/1.0`, GFM options, `front_matter_delimiter`, safe `unsafe_html = false` default, and `realpath()` base-dir containment).
   - Extend the Xao reference application to aggregate **Markdown articles** (CommonMark XML 1.0) alongside **SQLite `PDO` catalog data** (`DbToXml`) into a single `AppDoc` XML conglomeration document transformed in-process by PHC's native `XSLTProcessor` (default PHC build: `xsl3` + `markdown-xml`).
   - Add unit tests, XSLT 3.0 CommonMark rendering templates, and end-to-end `scripts/smoke-serve.sh` coverage for Markdown-aggregated routes, preparing Xao for the **`v1.0.0`** release and **[xao.ndx.au](https://xao.ndx.au)**.
+- **Workslices:**
+  - `P06-S01` — [Implement Xao\MarkdownToXml and DomDoc::ndConsumeMarkdown* APIs](https://github.com/ndx-au/Xao/issues/32) *(deps: none)*
+  - `P06-S02` — [Extend reference app with Markdown + SQLite XML conglomeration and XSLT 3.0 CommonMark templates](https://github.com/ndx-au/Xao/issues/33) *(deps: `P06-S01`)*
+  - `P06-S03` — [Add Markdown aggregation unit tests, smoke-serve coverage, and security controls](https://github.com/ndx-au/Xao/issues/34) *(deps: `P06-S01`, `P06-S02`)*
+  - `P06-S04` — [Independent P06 phase-exit review and integrated gate verification](https://github.com/ndx-au/Xao/issues/35) *(deps: `P06-S01`, `P06-S02`, `P06-S03` — owns integrated exit gate & known-bad control)*
 - **Integrated exit gate:**
-  - Default-build `phc` (`xsl3` + `markdown-xml` enabled) passes all unit and `phc serve` (`isolate` + `worker`) smoke tests with `allow_network = false`, rendering aggregated Markdown + SQLite XML conglomeration documents through native `XSLTProcessor` with zero sidecar and zero Composer dependencies.
+  - Default-build `phc` (`xsl3` + `markdown-xml` enabled) passes all unit and `phc serve` (`checked` + `immutable` preload) smoke tests with `allow_network = false`, rendering aggregated Markdown + SQLite XML conglomeration documents through native `XSLTProcessor` with zero sidecar and zero Composer dependencies.
   - **Known-bad control:** Raw `<script>` HTML inside Markdown when `unsafe_html = false` must be stripped/escaped (never rendered raw in transformed HTML), and Markdown file path traversal (`../../etc/passwd`) must fail closed.
 
 ---
